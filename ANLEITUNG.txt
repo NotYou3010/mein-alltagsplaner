@@ -1,0 +1,23 @@
+MEIN ALLTAGSPLANER – KOSTENLOSE iPhone-Web-App
+
+Enthalten:
+- anklickbare Bereiche für Aufgaben, Termine, Essensplan, Einkaufsliste,
+  Budgetnotiz, Putzplan, Gewohnheiten und Notizen
+- lokale Speicherung im Browser (localStorage)
+- PWA-Dateien für Installation auf dem Home-Bildschirm
+
+WICHTIG:
+Die App-Dateien sind erstellt, aber noch nicht im Internet veröffentlicht.
+Damit Safari sie wie eine installierbare App öffnen kann, muss der Ordner
+einmalig auf einen HTTPS-Webhost geladen werden. Ein kostenloser Weg ist
+GitHub Pages (kostenloses GitHub-Konto erforderlich).
+
+iPhone-Installation nach Veröffentlichung:
+1. Die veröffentlichte HTTPS-Adresse in Safari öffnen.
+2. Auf „Teilen“ tippen.
+3. „Zum Home-Bildschirm“ wählen.
+4. „Hinzufügen“ tippen.
+
+Speicherung:
+Einträge bleiben lokal in Safari auf diesem iPhone. Sie werden nicht automatisch
+zwischen Geräten synchronisiert. Browserdaten löschen kann lokale Einträge entfernen.

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f1e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mein Planer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mein Alltagsplaner</title>
+<style>
+:root{--bg:#f7f4ee;--paper:#fffdf9;--sage:#788b70;--sage2:#e8eee4;--rose:#ead8d4;--ink:#354238;--muted:#7d857b;--line:#e9e5dc;--shadow:0 8px 28px #53634a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 20px 16px;max-width:760px;margin:auto}header small{letter-spacing:.13em;color:var(--sage);font-weight:700;font-size:10px}h1{font-family:Georgia,serif;font-weight:500;font-size:32px;margin:8px 0 4px}header p{color:var(--muted);margin:0}
+main{max-width:760px;margin:auto;padding:0 16px 110px}.hero{background:linear-gradient(135deg,#e9eee4,#f2e5e1);padding:20px;border-radius:22px;margin:6px 0 18px}.hero h2{font:24px Georgia,serif;margin:0 0 6px}.hero p{margin:0;color:#667362}.section-title{font:21px Georgia,serif;margin:22px 4px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);min-width:0}.tile{min-height:108px;text-align:left;cursor:pointer}.tile .emoji{font-size:23px}.tile b{display:block;margin-top:12px;font-size:14px}.tile span{color:var(--muted);font-size:12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0;box-shadow:var(--shadow)}
+.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted);font-size:13px}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#fffefa;border-radius:12px;padding:12px;color:var(--ink);font:inherit;outline:none;margin:5px 0}
+textarea{min-height:120px;resize:vertical}button{border:0;border-radius:12px;background:var(--sage);color:white;padding:11px 15px;font:inherit;font-weight:600;cursor:pointer}button.secondary{background:var(--sage2);color:var(--ink)}button.light{background:#f3e7e3;color:#705b55}button.small{padding:7px 10px;font-size:12px}
+form.inline{display:flex;gap:8px;margin:8px 0}form.inline input{margin:0;min-width:0}form.inline button{white-space:nowrap}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item input[type=checkbox]{width:19px;height:19px;accent-color:var(--sage);margin:0}.done{text-decoration:line-through;color:#9a9f96}
+.progress{height:8px;background:#edf0e9;border-radius:9px;overflow:hidden}.progress i{display:block;height:100%;background:var(--sage);width:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffdf9ed;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;z-index:5}
+nav button{background:transparent;color:var(--muted);padding:7px 5px;min-width:54px;font-size:10px;font-weight:500}nav button.active{color:var(--sage);background:var(--sage2)}nav .ico{display:block;font-size:19px;margin-bottom:3px}
+.hidden{display:none!important}.empty{color:var(--muted);font-size:13px;padding:12px 0}.amount{font:25px Georgia,serif}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><small>DEIN PERSÖNLICHER BEGLEITER</small><h1>Mein Alltag ♡</h1><p>Ein bisschen mehr Überblick. Ein bisschen mehr Ruhe.</p></header>
+<main id="app"></main>
+<nav id="nav">
+<button data-tab="home" class="active"><span class="ico">⌂</span>Start</button>
+<button data-tab="tasks"><span class="ico">☑</span>Aufgaben</button>
+<button data-tab="calendar"><span class="ico">▦</span>Kalender</button>
+<button data-tab="life"><span class="ico">♡</span>Alltag</button>
+<button data-tab="notes"><span class="ico">✎</span>Notizen</button>
+</nav>
+<script>
+const KEY='mein-alltagsplaner-v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{}');
+Object.assign(data,{tasks:data.tasks||[],events:data.events||[],shopping:data.shopping||[],meals:data.meals||{},notes:data.notes||'',budget:data.budget||'',habits:data.habits||[],cleaning:data.cleaning||[]});
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+let tab='home';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function addForm(placeholder,action){return `<form class="inline" data-action="${action}"><input name="value" placeholder="${placeholder}" required><button>Hinzufügen</button></form>`}
+function list(items,type){return items.length?items.map((x,i)=>`<div class="item"><input type="checkbox" data-check="${type}" data-i="${i}" ${x.done?'checked':''}><span class="${x.done?'done':''}">${esc(x.text)}</span><button class="small light" data-del="${type}" data-i="${i}" style="margin-left:auto">×</button></div>`).join(''):'<div class="empty">Hier ist noch nichts eingetragen.</div>'}
+function show(){
+$('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+let html='';
+if(tab==='home'){
+let done=data.tasks.filter(x=>x.done).length,total=data.tasks.length;
+html=`<div class="hero"><h2>Schön, dass du da bist! 🌿</h2><p>Mach heute Schritt für Schritt zu deinem Tag.</p></div>
+<div class="panel"><div class="row between"><b>Deine Aufgaben</b><span class="muted">${done} von ${total} erledigt</span></div><div class="progress" style="margin:12px 0"><i style="width:${total?done/total*100:0}%"></i></div><button class="secondary small" data-go="tasks">Aufgaben ansehen →</button></div>
+<h2 class="section-title">Deine Bereiche</h2><div class="grid">
+${[['☑','Aufgaben','Alles im Blick','tasks'],['▦','Kalender','Termine planen','calendar'],['🥗','Essensplan','Mahlzeiten planen','meals'],['🛒','Einkaufsliste','Nichts vergessen','shopping'],['€','Budget','Ausgaben notieren','budget'],['🧹','Putzplan','Zuhause organisieren','cleaning'],['♡','Gewohnheiten','Kleine Routinen','habits'],['✎','Notizen','Gedanken festhalten','notes']].map(x=>`<button class="card tile" data-go="${x[3]}" style="color:var(--ink);background:var(--paper)"><span class="emoji">${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`;
+}
+if(tab==='tasks') html=`<h2 class="section-title">Meine Aufgaben</h2><div class="panel">${addForm('Neue Aufgabe ...','task')}${list(data.tasks,'tasks')}</div>`;
+if(tab==='calendar') html=`<h2 class="section-title">Termine & Kalender</h2><div class="panel"><form data-action="event"><input name="text" placeholder="Worum geht es?" required><input name="date" type="date" required><button>Termin speichern</button></form>${data.events.length?data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map((x,i)=>`<div class="item"><span>📅</span><div><b>${esc(x.text)}</b><div class="muted">${esc(x.date)}</div></div><button class="small light" data-del="events" data-i="${i}" style="margin-left:auto">×</button></div>`).join(''):'<div class="empty">Noch keine Termine eingetragen.</div>'}</div>`;
+if(tab==='life') html=`<h2 class="section-title">Dein Alltag</h2><div class="panel"><h3>🥗 Essensplanung</h3>${['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(d=>`<label class="muted">${d}<input data-meal="${d}" value="${esc(data.meals[d]||'')}" placeholder="Was gibt es zu essen?"></label>`).join('')}</div><div class="panel"><h3>🛒 Einkaufsliste</h3>${addForm('Was brauchst du?','shopping')}${list(data.shopping,'shopping')}</div><div class="panel"><h3>€ Haushaltsbudget</h3><label class="muted">Monatsbudget / Notiz</label><input id="budget" value="${esc(data.budget)}" placeholder="z. B. 1.800 €"><button data-save="budget">Budget speichern</button></div><div class="panel"><h3>🧹 Putzplan</h3>${addForm('Aufgabe im Haushalt ...','cleaning')}${list(data.cleaning,'cleaning')}</div><div class="panel"><h3>♡ Gewohnheiten</h3>${addForm('Neue Gewohnheit ...','habits')}${list(data.habits,'habits')}</div>`;
+if(tab==='notes') html=`<h2 class="section-title">Meine Notizen</h2><div class="panel"><p class="muted">Deine Gedanken, Ideen und alles, was du festhalten möchtest.</p><textarea id="notes" placeholder="Schreib einfach drauflos ...">${esc(data.notes)}</textarea><button data-save="notes">Notizen speichern</button></div><p class="muted">Deine Einträge bleiben in diesem Browser auf diesem Gerät gespeichert.</p>`;
+$('#app').innerHTML=html;
+}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(b){tab=b.dataset.tab;show()}});
+$('#app').addEventListener('click',e=>{
+let go=e.target.closest('[data-go]');if(go){let dest=go.dataset.go;tab=dest==='meals'||dest==='shopping'||dest==='budget'||dest==='cleaning'||dest==='habits'?'life':dest;show();if(dest==='shopping')document.querySelector('[data-action=shopping] input')?.focus();return}
+let del=e.target.closest('[data-del]');if(del){data[del.dataset.del].splice(+del.dataset.i,1);save();show();return}
+let saveBtn=e.target.closest('[data-save]');if(saveBtn){if(saveBtn.dataset.save==='notes')data.notes=$('#notes').value;if(saveBtn.dataset.save==='budget')data.budget=$('#budget').value;save();saveBtn.textContent='Gespeichert ✓';}
+});
+$('#app').addEventListener('change',e=>{
+if(e.target.matches('[data-check]')){let arr=data[e.target.dataset.check];arr[+e.target.dataset.i].done=e.target.checked;save();show()}
+if(e.target.matches('[data-meal]')){data.meals[e.target.dataset.meal]=e.target.value;save()}
+});
+$('#app').addEventListener('submit',e=>{
+let f=e.target.closest('form[data-action]');if(!f)return;e.preventDefault();let fd=new FormData(f),a=f.dataset.action;
+if(a==='event')data.events.push({text:fd.get('text'),date:fd.get('date')});
+else data[a].push({text:fd.get('value'),done:false});
+save();show();
+});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+show();
+</script>
+</body></html>
